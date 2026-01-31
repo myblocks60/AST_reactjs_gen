@@ -1,0 +1,433 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Coding Agent - Design & Implementation Doc</title>
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+    <!-- Highlight.js for Code Styling -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.8.0/styles/github-dark.min.css">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.8.0/highlight.min.js"></script>
+    <!-- Mermaid for Diagrams -->
+    <script src="https://cdn.jsdelivr.net/npm/mermaid@10.6.1/dist/mermaid.min.js"></script>
+    <!-- Marked for Markdown Parsing -->
+    <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+    <style>
+        :root {
+            --bg-color: #0f172a;
+            --surface-color: rgba(30, 41, 59, 0.7);
+            --accent-color: #38bdf8;
+            --text-primary: #f8fafc;
+            --text-secondary: #94a3b8;
+            --border-color: rgba(255, 255, 255, 0.1);
+            --success: #10b981;
+            --warning: #f59e0b;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-primary);
+            line-height: 1.6;
+            overflow-x: hidden;
+        }
+
+        /* Glassmorphism Background */
+        body::before {
+            content: '';
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: 
+                radial-gradient(circle at 20% 20%, rgba(56, 189, 248, 0.05) 0%, transparent 40%),
+                radial-gradient(circle at 80% 80%, rgba(139, 92, 246, 0.05) 0%, transparent 40%);
+            z-index: -1;
+        }
+
+        .container {
+            max-width: 1000px;
+            margin: 40px auto;
+            padding: 0 20px;
+        }
+
+        header {
+            text-align: center;
+            margin-bottom: 60px;
+        }
+
+        h1 {
+            font-size: 3rem;
+            font-weight: 800;
+            background: linear-gradient(135deg, #fff 0%, #38bdf8 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin-bottom: 15px;
+            letter-spacing: -0.02em;
+        }
+
+        .subtitle {
+            font-size: 1.2rem;
+            color: var(--text-secondary);
+        }
+
+        .content-card {
+            background: var(--surface-color);
+            backdrop-filter: blur(12px);
+            border: 1px solid var(--border-color);
+            border-radius: 24px;
+            padding: 40px;
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
+            margin-bottom: 40px;
+        }
+
+        /* Markdown Styling */
+        #markdown-content h1, #markdown-content h2, #markdown-content h3 {
+            margin-top: 1.5em;
+            margin-bottom: 0.5em;
+            color: var(--accent-color);
+        }
+        
+        #markdown-content h1 { border-bottom: 1px solid var(--border-color); padding-bottom: 10px; }
+
+        #markdown-content p { margin-bottom: 1.2em; }
+
+        #markdown-content ul, #markdown-content ol {
+            margin-left: 20px;
+            margin-bottom: 1.2em;
+        }
+
+        #markdown-content li { margin-bottom: 0.5em; }
+
+        #markdown-content pre {
+            background: rgba(0, 0, 0, 0.3) !important;
+            border-radius: 12px;
+            padding: 20px;
+            margin: 20px 0;
+            border: 1px solid var(--border-color);
+            overflow-x: auto;
+        }
+
+        #markdown-content code {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.9em;
+        }
+
+        #markdown-content table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 20px 0;
+            border-radius: 12px;
+            overflow: hidden;
+            border: 1px solid var(--border-color);
+        }
+
+        #markdown-content th {
+            background: rgba(56, 189, 248, 0.1);
+            color: var(--accent-color);
+            text-align: left;
+            padding: 12px 16px;
+        }
+
+        #markdown-content td {
+            padding: 12px 16px;
+            border-top: 1px solid var(--border-color);
+        }
+
+        #markdown-content blockquote {
+            border-left: 4px solid var(--accent-color);
+            background: rgba(56, 189, 248, 0.05);
+            padding: 20px;
+            margin: 20px 0;
+            border-radius: 0 12px 12px 0;
+        }
+
+        /* Mermaid Wrapper */
+        .mermaid {
+            background: white !important;
+            padding: 20px;
+            border-radius: 16px;
+            margin: 30px 0;
+            display: flex;
+            justify-content: center;
+        }
+
+        /* Sidebar/Navigation */
+        .nav-links {
+            position: fixed;
+            left: 40px;
+            top: 50%;
+            transform: translateY(-50%);
+            display: none; /* Hidden on small screens */
+        }
+
+        @media (min-width: 1400px) {
+            .nav-links { display: flex; flex-direction: column; gap: 15px; }
+        }
+
+        .nav-link {
+            color: var(--text-secondary);
+            text-decoration: none;
+            font-size: 0.9rem;
+            transition: 0.3s;
+        }
+
+        .nav-link:hover { color: var(--accent-color); }
+
+        footer {
+            text-align: center;
+            padding: 40px;
+            color: var(--text-secondary);
+            font-size: 0.9rem;
+        }
+
+        canvas#canvas-dots {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: -2;
+        }
+    </style>
+</head>
+<body>
+    <canvas id="canvas-dots"></canvas>
+
+    <div class="container">
+        <header>
+            <h1>AI Coding Agent Architecture</h1>
+            <p class="subtitle">System Design, LLM Orchestration, AST & LSP Integration</p>
+        </header>
+
+        <section class="content-card">
+            <div id="markdown-content">
+                <!-- Content will be injected here -->
+                <p>Loading documentation...</p>
+            </div>
+        </section>
+
+        <footer>
+            Generated by Antigravity © 2026 • Premium Design System
+        </footer>
+    </div>
+
+    <script>
+        // Init Mermaid
+        mermaid.initialize({ startOnLoad: false, theme: 'default' });
+
+        // Content (Combined Markdown)
+        const markdown = `
+# Implementation Plan
+
+Build a full-stack coding agent combining ReactJS frontend, FastAPI backend, with LLM for creative code generation, AST for structural correctness, and LSP for code intelligence.
+
+## Architecture Overview
+
+\`\`\`mermaid
+graph TB
+    subgraph Frontend ["Frontend (ReactJS)"]
+        UI[Monaco Editor UI]
+        Chat[Chat Interface]
+        FileTree[File Explorer]
+    end
+    
+    subgraph Backend ["Backend (FastAPI)"]
+        API[REST/WebSocket API]
+        
+        subgraph CodeIntelligence ["Code Intelligence Layer"]
+            AST[Tree-sitter Parser]
+            LSP[LSP Client]
+            Diff[Diff/Patch Engine]
+        end
+        
+        subgraph AILayer ["AI Layer"]
+            LLM[LLM Orchestrator]
+            Context[Context Manager]
+            RepoMap[Repository Mapper]
+        end
+        
+        subgraph Storage ["Storage"]
+            VectorDB[(Vector DB)]
+            FileSystem[(File System)]
+            Git[Git Integration]
+        end
+    end
+    
+    UI --> API
+    Chat --> API
+    API --> AST
+    API --> LSP
+    API --> LLM
+    LLM --> Context
+    Context --> RepoMap
+    RepoMap --> AST
+    LLM --> Diff
+    Diff --> FileSystem
+    FileSystem --> Git
+\`\`\`
+
+---
+
+## Component Deep Dive
+
+### 1. Why Each Component?
+
+| Component | Role | Why We Need It |
+|-----------|------|----------------|
+| **Tree-sitter (AST)** | Parse code into syntax trees | LLMs generate text, not structure. AST validates syntax before saving |
+| **LSP** | Go-to-definition, diagnostics, autocomplete | Provides IDE-level intelligence the LLM can query |
+| **LLM** | Understands intent, generates code | Only component that understands "make a blue button" |
+| **Vector DB** | Semantic code search | Find relevant code chunks for LLM context |
+| **Diff Engine** | Apply changes surgically | Don't regenerate entire files; patch what changed |
+| **Repository Map** | Index codebase structure | Like Aider: builds a map of functions, classes, imports |
+
+### 2. The Pipeline (How They Work Together)
+
+\`\`\`
+User Request: "Add dark mode toggle to Navbar"
+         │
+         ▼
+┌─────────────────────────────────┐
+│  1. CONTEXT GATHERING           │
+│  - Repository Map: Find Navbar  │
+│  - LSP: Get imports, deps       │
+│  - Vector Search: Related code  │
+└─────────────────────────────────┘
+         │
+         ▼
+┌─────────────────────────────────┐
+│  2. LLM GENERATION              │
+│  - System prompt + context      │
+│  - Architect model: plan change │
+│  - Editor model: write code     │
+└─────────────────────────────────┘
+         │
+         ▼
+┌─────────────────────────────────┐
+│  3. VALIDATION (AST + LSP)      │
+│  - Parse with Tree-sitter       │
+│  - Check for syntax errors      │
+│  - LSP: Verify imports exist    │
+│  - If errors → feedback to LLM  │
+└─────────────────────────────────┘
+         │
+         ▼
+┌─────────────────────────────────┐
+│  4. APPLY CHANGES               │
+│  - Generate unified diff        │
+│  - Apply patch to file          │
+│  - Git: Auto-commit if valid    │
+└─────────────────────────────────┘
+\`\`\`
+
+---
+
+## Implementation Order (Phases)
+
+### Phase 1: Core Foundation (Week 1-2)
+1. Set up project structure
+2. Implement \`ast_parser.py\` with Tree-sitter
+3. Basic FastAPI endpoints
+4. Minimal React UI with Monaco
+
+### Phase 2: LLM Integration (Week 2-3)
+1. Implement \`llm_orchestrator.py\`
+2. Add \`diff_engine.py\`
+3. Connect UI chat to backend
+4. AST validation loop
+
+### Phase 3: LSP + Intelligence (Week 3-4)
+1. Implement \`lsp_client.py\`
+2. Add \`repo_mapper.py\`
+3. Connect diagnostics to editor
+4. Implement go-to-definition
+
+### Phase 4: Polish + Git (Week 4-5)
+1. Git integration
+2. Vector search for context
+3. Real-time file watching
+4. Error handling + retry logic
+
+---
+
+## Task Checklist & Status
+
+- [x] Research coding agent architecture patterns (AST, LSP, embeddings)
+- [x] Study existing tools: Cursor, Aider, and their approaches
+- [x] Identify key technologies: Tree-sitter, Babel, multilspy
+- [/] Create comprehensive implementation plan
+- [ ] Get user approval on implementation plan
+- [ ] Set up project structure (frontend + backend)
+- [ ] Implement core AST parsing layer (Tree-sitter)
+- [ ] Build LSP integration for Python/JS
+- [ ] Create LLM orchestration layer
+- [ ] Develop code diff/patch system
+- [ ] Build ReactJS UI with Monaco editor
+- [ ] Implement WebSocket communication
+- [ ] Add Git integration
+        `;
+
+        // Render Markdown
+        document.getElementById('markdown-content').innerHTML = marked.parse(markdown);
+
+        // Render Mermaid
+        mermaid.run();
+
+        // Highlight.js
+        hljs.highlightAll();
+
+        // Background Animation (Dots)
+        const canvas = document.getElementById('canvas-dots');
+        const ctx = canvas.getContext('2d');
+        let dots = [];
+
+        function init() {
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+            for (let i = 0; i < 150; i++) {
+                dots.push({
+                    x: Math.random() * canvas.width,
+                    y: Math.random() * canvas.height,
+                    vx: (Math.random() - 0.5) * 0.5,
+                    vy: (Math.random() - 0.5) * 0.5,
+                    r: Math.random() * 2
+                });
+            }
+        }
+
+        function draw() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            ctx.fillStyle = 'rgba(56, 189, 248, 0.2)';
+            dots.forEach(dot => {
+                ctx.beginPath();
+                ctx.arc(dot.x, dot.y, dot.r, 0, Math.PI * 2);
+                ctx.fill();
+                dot.x += dot.vx;
+                dot.y += dot.vy;
+                if (dot.x < 0 || dot.x > canvas.width) dot.vx *= -1;
+                if (dot.y < 0 || dot.y > canvas.height) dot.vy *= -1;
+            });
+            requestAnimationFrame(draw);
+        }
+
+        window.addEventListener('resize', () => {
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+        });
+
+        init();
+        draw();
+    </script>
+</body>
+</html>
